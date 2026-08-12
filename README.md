@@ -103,7 +103,7 @@ Original Resources / Recursos Originales:
 
 I believe in standing on the shoulders of giants, but always saying "thank you" to the giants first. / Creo en subirme a hombros de gigantes, pero siempre diciendo "gracias" a los gigantes primero.
 
-</div> ```
+```
 
 ⚡ Philosophy / Filosofía
 "We are not heroes. We are not villains. We are just users."
@@ -117,4 +117,4 @@ I believe in standing on the shoulders of giants, but always saying "thank you" 
 <div align="center">
 Built with patience, errors, curiosity, and collaboration ✨
 Construido con paciencia, errores, curiosidad y colaboración ✨
-
+</div> 
