@@ -1,0 +1,7 @@
+cactus-needle
+fastapi
+uvicorn
+requests
+pydantic
+streamlit
+pandas
