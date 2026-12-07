@@ -3,8 +3,10 @@ import logging
 import needle
 import sqlite3
 import json
+import hmac
 import requests
 import smtplib
+from contextlib import closing
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 from fastapi import FastAPI, HTTPException, Depends, Header
@@ -17,6 +19,23 @@ logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(levelname)s - %(message)s'
 )
+
+
+def _env_or_example(name: str, example: str) -> str:
+    """Lee una variable de entorno y avisa si se usa el valor de ejemplo.
+
+    El aviso nunca incluye el valor, solo el nombre de la variable.
+    """
+    value = os.getenv(name)
+    if not value:
+        logging.warning(
+            "%s no está definida; se usa un valor de ejemplo del código. "
+            "Configúrala en el entorno antes de usar el servicio en producción.",
+            name,
+        )
+        return example
+    return value
+
 
 # --- CONFIGURACIÓN DE LA BASE DE DATOS ---
 DB_NAME = "leads.db"
@@ -39,19 +58,22 @@ def init_db():
 init_db()
 
 # --- CONFIGURACIÓN DEL WEBHOOK ---
-WEBHOOK_URL = os.getenv("WEBHOOK_URL", "https://webhook.site/tu-url-unica-aqui")
+WEBHOOK_URL = _env_or_example("WEBHOOK_URL", "https://webhook.site/tu-url-unica-aqui")
 
 # --- CONFIGURACIÓN SMTP (CORREO CON GMAIL) ---
 SMTP_SERVER = "smtp.gmail.com"
 SMTP_PORT = 587
-SMTP_USER = os.getenv("SMTP_USER", "tu_correo@gmail.com")
-SMTP_PASS = os.getenv("SMTP_PASS", "tu_contraseña_de_aplicacion")
+SMTP_USER = _env_or_example("SMTP_USER", "tu_correo@gmail.com")
+SMTP_PASS = _env_or_example("SMTP_PASS", "tu_contraseña_de_aplicacion")
 
 # --- CONFIGURACIÓN DE SEGURIDAD (API KEY) ---
-API_KEY = os.getenv("API_KEY", "esta_es_mi_clave_secreta_2026")
+API_KEY = _env_or_example("API_KEY", "esta_es_mi_clave_secreta_2026")
+
+
 def verify_api_key(api_key: str = Header(...)):
-    if api_key != API_KEY:
-        logging.warning(f"Intento de acceso no autorizado con clave: {api_key}")
+    if not hmac.compare_digest(api_key.encode("utf-8"), API_KEY.encode("utf-8")):
+        # No registrar la clave recibida ni la esperada.
+        logging.warning("Intento de acceso no autorizado: API Key inválida")
         raise HTTPException(status_code=401, detail="API Key inválida")
     return api_key
 
@@ -63,27 +85,25 @@ APP_NAME = os.getenv("APP_NAME", "Mi Asistente IA")
 @needle.tool
 def create_lead(name: str, email: str, source: str = "Web"):
     """Guarda un nuevo lead en la base de datos SQLite."""
-    conn = sqlite3.connect(DB_NAME)
-    cursor = conn.cursor()
-    
-    cursor.execute("SELECT COUNT(*) FROM leads WHERE email = ?", (email,))
-    count = cursor.fetchone()[0]
-    
-    if count > 0:
-        conn.close()
-        logging.info(f"Intento de duplicado evitado para: {email}")
-        return {
-            "status": "duplicate", 
-            "message": f"El lead con email {email} ya existe en la base de datos.",
-            "email": email
-        }
-        
-    cursor.execute(
-        "INSERT INTO leads (name, email, source) VALUES (?, ?, ?)",
-        (name, email, source)
-    )
-    conn.commit()
-    conn.close()
+    with closing(sqlite3.connect(DB_NAME)) as conn:
+        cursor = conn.cursor()
+
+        cursor.execute("SELECT COUNT(*) FROM leads WHERE email = ?", (email,))
+        count = cursor.fetchone()[0]
+
+        if count > 0:
+            logging.info(f"Intento de duplicado evitado para: {email}")
+            return {
+                "status": "duplicate",
+                "message": f"El lead con email {email} ya existe en la base de datos.",
+                "email": email
+            }
+
+        cursor.execute(
+            "INSERT INTO leads (name, email, source) VALUES (?, ?, ?)",
+            (name, email, source)
+        )
+        conn.commit()
     logging.info(f"Lead creado exitosamente: {name} - {email} (Fuente: {source})")
     return {"status": "created", "name": name, "email": email, "source": source}
 
@@ -91,8 +111,11 @@ def create_lead(name: str, email: str, source: str = "Web"):
 def send_webhook(data: dict):
     """Envía información a un sistema externo vía webhook."""
     try:
-        response = requests.post(WEBHOOK_URL, json=data)
-        if response.status_code == 200:
+        # Timeout corto para no bloquear el agente si el webhook no responde.
+        response = requests.post(WEBHOOK_URL, json=data, timeout=5)
+        # No se parsea el cuerpo: una respuesta vacía (por ejemplo, webhook.site)
+        # es válida y no debe romper el servidor.
+        if 200 <= response.status_code < 300:
             logging.info("Webhook enviado correctamente")
             return {"status": "sent", "message": "Webhook enviado correctamente"}
         else:
@@ -112,11 +135,10 @@ def send_email(to: str, subject: str, body: str):
         msg['Subject'] = subject
         msg.attach(MIMEText(body, 'plain'))
 
-        server = smtplib.SMTP(SMTP_SERVER, SMTP_PORT)
-        server.starttls()
-        server.login(SMTP_USER, SMTP_PASS)
-        server.send_message(msg)
-        server.quit()
+        with smtplib.SMTP(SMTP_SERVER, SMTP_PORT, timeout=10) as server:
+            server.starttls()
+            server.login(SMTP_USER, SMTP_PASS)
+            server.send_message(msg)
 
         logging.info(f"Email enviado exitosamente a {to}")
         return {"status": "email_sent", "to": to, "subject": subject}

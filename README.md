@@ -21,6 +21,7 @@ Es mi primer intento real de construir un agente de IA que haga algo útil. Sin 
 | SMTP Email Automation (Gmail) | Automatización de correos SMTP (Gmail) |
 | Real-time Webhook Notifications | Notificaciones Webhook en tiempo real |
 | Live Data Dashboard (Streamlit) | Dashboard de datos en vivo (Streamlit) |
+| Improved Dashboard with metrics, charts, filters and CSV export | Dashboard mejorado con métricas, gráficas, filtros y exportación a CSV |
 
 ---
 
@@ -34,6 +35,7 @@ Es mi primer intento real de construir un agente de IA que haga algo útil. Sin 
 | SQLite | Database | 🟢 Done |
 | Streamlit | Web Dashboard | 🟢 Done |
 | SMTP (Gmail) | Email Sender | 🟢 Done |
+| Altair | Charts in Dashboard | 🟢 Done |
 
 ---
 
@@ -78,6 +80,17 @@ Creo firmemente en documentar el proceso. Aquí están los **errores reales** qu
 
 ---
 
+## 📈 Dashboard Improvements / Mejoras del Dashboard
+
+El dashboard ahora incluye:
+- Métricas (total, hoy, fuentes)
+- Gráfica de leads por día y fuente
+- Filtros de búsqueda, fuente y fechas
+- Exportación a CSV
+- Botón de refresco y mejor diseño
+
+---
+
 ## 🤝 Credits & Attribution / Créditos y Reconocimientos
 
 This project's core intelligence would not exist without the amazing work of the **Cactus Compute** team. They built and open-sourced `cactus-needle` and the `Needle 2` model under a permissive license, allowing the community to build on top of it.
@@ -95,6 +108,8 @@ La inteligencia central de este proyecto no existiría sin el increíble trabajo
   organization = {Cactus Compute, Inc.},
   howpublished = {\url{https://github.com/cactus-compute/needle}}
 }
+```
+
 Original Resources / Recursos Originales:
 
 🔗 GitHub Repository: github.com/cactus-compute/needle
@@ -103,18 +118,24 @@ Original Resources / Recursos Originales:
 
 I believe in standing on the shoulders of giants, but always saying "thank you" to the giants first. / Creo en subirme a hombros de gigantes, pero siempre diciendo "gracias" a los gigantes primero.
 
-```
+---
 
-⚡ Philosophy / Filosofía
-"We are not heroes. We are not villains. We are just users."
-"No somos héroes. No somos villanos. Solo somos usuarios."
+## ⚡ Philosophy / Filosofía
 
-📬 Contact / Contacto
-🔗 GitHub: @V3LVET3XPL0IT
+> "We are not heroes. We are not villains. We are just users."  
+> "No somos héroes. No somos villanos. Solo somos usuarios."
 
-🐦 X: @V3lvet3xpl0it
+---
+
+## 📬 Contact / Contacto
+
+🔗 GitHub: [@V3LVET3XPL0IT](https://github.com/V3LVET3XPL0IT)
+
+🐦 X: [@V3lvet3xpl0it](https://x.com/V3lvet3xpl0it)
+
+---
 
 <div align="center">
-Built with patience, errors, curiosity, and collaboration ✨
+Built with patience, errors, curiosity, and collaboration ✨<br>
 Construido con paciencia, errores, curiosidad y colaboración ✨
-</div> 
+</div>
